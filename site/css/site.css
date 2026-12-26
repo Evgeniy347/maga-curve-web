@@ -189,6 +189,9 @@ section.block{padding:56px 0;border-top:1px solid var(--border)}
   .op-tabs [data-short="Лест."]::after{content:"Лестница"}
 }
 @media(max-width:480px){
+  #main .gw-page-head{grid-template-columns:minmax(0,1fr)}
+  #main .gw-crumbs ol{flex-wrap:wrap}
+  #main .gw-crumbs li:last-child{flex-shrink:0;max-width:100%}
   .form-tabs a{font-size:12px;padding-inline:4px}
   .op-tabs [data-short]::after{font-size:12px}
 }

@@ -185,8 +185,16 @@ ${[overview, ...forms].join("\n")}
   const ops = Object.entries(OPERATIONS).flatMap(([key, op]) => {
     const href = pageFile(currentForm, key);
     const current = key === currentOp ? ' aria-current="page"' : "";
-    const tab = (url, label, active, id = "") =>
-      `    <a class="gw-tab" href="${url}"${active}${id && current ? ' id="' + id + '"' : ""}>${label}</a>`;
+    const tab = (url, label, active, id = "") => {
+      const anchor = id && current ? ' id="' + id + '"' : "";
+      const compact = id === "binary" ? "Бин." : id === "x-only" ? "Лест." : "Слож.";
+      const fieldName = key.startsWith("reals") ? "ℝ" : "𝔽p";
+      const content = currentForm === "montgomery"
+        ? `<span data-short="${compact}" data-field="${fieldName}">${label}</span>`
+        : label;
+      const accessible = currentForm === "montgomery" ? ` aria-label="${label.replace(/<\/?sub>/g, "")}"` : "";
+      return `    <a class="gw-tab" href="${url}"${active}${anchor}${accessible}>${content}</a>`;
+    };
     if (currentForm !== "montgomery" || key.endsWith("add")) return [tab(href, operationLabel(currentForm, key), current)];
     return [
       tab(href, operationLabel(currentForm, key), current, "binary"),

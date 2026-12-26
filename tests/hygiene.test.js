@@ -172,7 +172,7 @@ test("the guard rejects the layouts that went wrong before", async () => {
   assert.match(checkPage("x", tabsAfterContent).join(), /tabs must come right after gw-page-head/, "tabs below the content heading");
   assert.match(checkPage("x", good.replace('<li><a href="/">Новости</a></li>', '<li><a href="/">Все страницы</a></li>')).join(), /first crumb/, "the first crumb is «Новости»");
   assert.match(checkPage("x", good.replaceAll("gw-chip", "chip")).join(), /gw-chip/, "examples use the core chip");
-  assert.match(checkPage("x", good.replace('href="montgomery-add.html" aria-current="page">', 'href="montgomery-add.html">')).join(), /exactly one current tab/, "every tab row marks the open tab");
+  assert.match(checkPage("x", good.replace('href="montgomery-add.html" aria-current="page"', 'href="montgomery-add.html"')).join(), /exactly one current tab/, "every tab row marks the open tab");
 });
 
 test("site/ is exactly what the page generator produces", async () => {

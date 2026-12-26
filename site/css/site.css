@@ -173,7 +173,25 @@ section.block{padding:56px 0;border-top:1px solid var(--border)}
 [data-form="montgomery"] .op-tabs{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}
 [data-form="montgomery"] .op-tabs a{flex:none}
 [data-form="montgomery"] .op-tabs a:nth-child(4){border-left:1px solid var(--border);margin-left:8px}
-@media(max-width:960px){[data-form="montgomery"] .op-tabs a{padding-inline:7px;font-size:13px}}
+@media(max-width:960px){[data-form="montgomery"] .op-tabs a{padding-inline:5px;font-size:13px}}
+@media(max-width:760px){
+  [data-form="montgomery"] .op-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0}
+  [data-form="montgomery"] .op-tabs a{padding:6px 0;text-align:center}
+  [data-form="montgomery"] .op-tabs a:nth-child(4){margin-left:0}
+  .op-tabs [data-short]{display:block;font-size:0}
+  .op-tabs [data-short]::before,.op-tabs [data-short]::after{display:block;font-size:13px}
+  .op-tabs [data-short]::before{content:attr(data-field)}
+  .op-tabs [data-short]::after{content:attr(data-short)}
+}
+@media(min-width:520px) and (max-width:760px){
+  .op-tabs [data-short="Слож."]::after{content:"Сложение"}
+  .op-tabs [data-short="Бин."]::after{content:"Бинарный"}
+  .op-tabs [data-short="Лест."]::after{content:"Лестница"}
+}
+@media(max-width:480px){
+  .form-tabs a{font-size:12px;padding-inline:4px}
+  .op-tabs [data-short]::after{font-size:12px}
+}
 [data-op="reals-mul"] .ladder .scroll table{font-size:13px}
 [data-op="reals-mul"] .ladder :is(td,th){padding-inline:4px}
 [data-op="reals-mul"] .ladder .legend{font-size:14px}

@@ -6,7 +6,7 @@ import { isValidModulus, isValidScalar } from "./page.js";
 const STEP_MS = 1500;
 function coordinate(x) {
   if (x === null) return "∞";
-  if (Number.isInteger(x) && Math.abs(x) < 1e9) return String(x);
+  if (Number.isInteger(x) && Math.abs(x) < 1e9) return String(x).replace("-", "−");
   return String(Number(x.toPrecision(6))).replaceAll("-", "−");
 }
 
@@ -61,7 +61,7 @@ export function startLadder(root, form, params) {
   get(".tool").replaceWith(get("#ladder").content.cloneNode(true));
   get("#binary").removeAttribute("aria-current");
   get("#x-only").setAttribute("aria-current", "page");
-  get(".gw-crumbs [aria-current]").replaceChildren(...[...get("#x-only").childNodes].map(node => node.cloneNode(true)));
+  get(".gw-crumbs [aria-current]").replaceChildren(...[...get("#x-only [data-short]").childNodes].map(node => node.cloneNode(true)));
   get("#parameters").onsubmit = event => event.preventDefault();
   const inputs = [...root.querySelectorAll("#parameters input")];
   const body = get(".ladder tbody");

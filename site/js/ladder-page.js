@@ -28,7 +28,8 @@ export function startLadder(root, form, params) {
   const get = selector => root.querySelector(selector);
   get(".tool").replaceWith(get("#ladder").content.cloneNode(true));
   get("#binary").removeAttribute("aria-current");
-  get("#x-only").setAttribute("aria-current", "true");
+  get("#x-only").setAttribute("aria-current", "page");
+  get(".gw-crumbs [aria-current]").replaceChildren(...[...get("#x-only").childNodes].map(node => node.cloneNode(true)));
   get("#parameters").onsubmit = event => event.preventDefault();
   const inputs = [...root.querySelectorAll("#parameters input")];
   const body = get(".ladder tbody");

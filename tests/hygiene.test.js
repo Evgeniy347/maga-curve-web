@@ -137,7 +137,14 @@ test("tab rows: forms (with Обзор) on every page, operations of the current
         assert.match(html, new RegExp(`class="gw-tab" href="${other}-${op}\\.html">`), `${page}: switching the form keeps the operation`);
       }
       const opTabs = rowOf(html, "op-tabs");
-      assert.deepEqual([...opTabs.matchAll(/href="([^"]+)"/g)].map(([, href]) => href), OPERATIONS.map((o) => `${form}-${o}.html`), `${page}: four operation tabs of the same form`);
+      const expectedTabs = OPERATIONS.map(o => `${form}-${o}.html`);
+      if (form === "montgomery") {
+        expectedTabs.splice(2, 0, "montgomery-mul.html?method=x");
+        assert.match(opTabs, /Умножение над 𝔽<sub>p<\/sub> \(бинарный метод\)/);
+        assert.match(opTabs, /Умножение над 𝔽<sub>p<\/sub> \(лестница Монтгомери\)/);
+        assert.doesNotMatch(html, /class="plot-toolbar methods"|>Метод<\/span>/, "оба метода доступны в строке операций");
+      }
+      assert.deepEqual([...opTabs.matchAll(/href="([^"]+)"/g)].map(([, href]) => href), expectedTabs, `${page}: operation tabs of the current form`);
       assert.match(opTabs, new RegExp(`href="${page}" aria-current="page"`), `${page}: its operation tab is current`);
     }
   }

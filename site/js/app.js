@@ -31,7 +31,6 @@ if (ladder && params.get("method") === "x") {
 } else {
   const page = OPERATIONS[op](form);
   if (ladder) page.onUpdate(({curve, n, P}) => {
-    ladder.removeAttribute("aria-current");
     ladder.search = new URLSearchParams({method: "x", a: curve.A, b: curve.B, p: curve.p, n, px: P?.[0] ?? 0});
   });
   page.update();

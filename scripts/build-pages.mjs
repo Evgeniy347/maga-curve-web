@@ -154,9 +154,14 @@ ${links.join("\n")}
 `;
 }
 
+function operationLabel(form, op) {
+  const suffix = form === "montgomery" && op === "mul" ? " (бинарный метод)" : "";
+  return OPERATIONS[op].tab + suffix;
+}
+
 export function sectionHead(currentForm, currentOp) {
   const trail = currentForm
-    ? [[SITE_TITLE, "index.html"], [FORMS[currentForm].name, pageFile(currentForm, "add")], [OPERATIONS[currentOp].tab, null]]
+    ? [[SITE_TITLE, "index.html"], [FORMS[currentForm].name, pageFile(currentForm, "add")], [operationLabel(currentForm, currentOp), null]]
     : [[SITE_TITLE, null]];
   return `  <section class="gw-page-head">
 ${crumbs(trail)}    <p class="gw-eyebrow">Учебный интерактив · магистерская диссертация</p>
@@ -176,7 +181,17 @@ ${[overview, ...forms].join("\n")}
   </nav>
 `;
   if (!currentForm) return formTabs;
-  const ops = Object.entries(OPERATIONS).map(([key, op]) => `    <a class="gw-tab" href="${pageFile(currentForm, key)}"${key === currentOp ? ' aria-current="page"' : ""}>${op.tab}</a>`);
+  const ops = Object.entries(OPERATIONS).flatMap(([key, op]) => {
+    const href = pageFile(currentForm, key);
+    const current = key === currentOp ? ' aria-current="page"' : "";
+    const tab = (url, label, active, id = "") =>
+      `    <a class="gw-tab" href="${url}"${active}${id && current ? ' id="' + id + '"' : ""}>${label}</a>`;
+    if (currentForm !== "montgomery" || key !== "mul") return [tab(href, op.tab, current)];
+    return [
+      tab(href, operationLabel(currentForm, key), current, "binary"),
+      tab(href + "?method=x", op.tab + " (лестница Монтгомери)", "", "x-only"),
+    ];
+  });
   return formTabs + `  <nav class="gw-tabs op-tabs" aria-label="Операция">
 ${ops.join("\n")}
   </nav>
@@ -381,12 +396,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 }
 function ladderPanel(defaults) {
   const examples = FIELD_PRODUCT.map(({label, values}) => ({label, values: [["method", "x"], ...values.filter(([key]) => key !== "py")]}));
-  return `  <div class="plot-toolbar methods">
-    <span class="gw-eyebrow">Метод</span>
-    <a class="gw-chip" id="binary" href="montgomery-mul.html" aria-current="true">Бинарный · x, y</a>
-    <a class="gw-chip" id="x-only" href="montgomery-mul.html?method=x">Лестница Монтгомери · только x</a>
-  </div>
-  <template id="ladder">
+  return `  <template id="ladder">
     <section class="tool ladder">
       <section class="card plot-card" aria-label="График">
         <div class="plot-toolbar"><span class="gw-eyebrow">Примеры</span>${chips("montgomery-mul.html", examples)}</div>

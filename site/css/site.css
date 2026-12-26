@@ -174,7 +174,6 @@ section.block{padding:56px 0;border-top:1px solid var(--border)}
 .tool-head{display:grid;gap:10px;padding:24px 0}
 .tool-head h2{font-family:var(--serif);font-weight:600;font-size:clamp(26px,3.4vw,38px);letter-spacing:-.015em;line-height:1.15}
 .tool-form{font-size:13px;color:var(--muted)}
-.methods{margin-bottom:18px}
 .ladder #parameters{display:grid;gap:16px}
 .ladder [hidden],.ladder #error:empty,.ladder #plot:empty{display:none}
 .ladder .plot-card{min-width:0;grid-template-columns:minmax(0,1fr)}

@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { installFakeDocument } from "./fake-dom.js";
+import { realMontgomery, realMontgomeryLadder } from "../site/js/curve.js";
+import { prepareRealLadderPlot } from "../site/js/ladder-page.js";
 import { Plot, plotRange, ticks } from "../site/js/plot.js";
 
 test("ticks follow flot's 0.3·√pixels rule: step 10 for p = 97 on a 600 px plot", () => {
@@ -25,4 +27,28 @@ test("ladder rings follow both signs, shared x and infinity without retaining th
   plot.showAbscissas(points,9,null);
   assert.equal(rings("v").length,0,"бесконечность не имеет конечных координат");
   assert.equal(rings("u").length,2,"от прежних шагов не должно оставаться колец");
+});
+
+test("the real ladder keeps one curve and scale while moving only the current markers", () => {
+  const container = installFakeDocument()("div");
+  const plot = new Plot(container);
+  const curve = realMontgomery({A:6});
+  const rows = realMontgomeryLadder(curve,5,-3);
+  const points = prepareRealLadderPlot(plot, curve, rows, "x");
+  const path = container.byClass("plot-curve")[0];
+  const grid = container.byClass("plot-grid")[0];
+  const {xMin,xMax,yMin,yMax} = plot.range;
+  for (const {u,v} of [...rows, ...rows.toReversed()]) {
+    plot.showAbscissas(points,u,v);
+    assert.equal(container.byClass("plot-curve")[0],path,"при смене шага контур не перерисовывается");
+    assert.equal(container.byClass("plot-grid")[0],grid,"сетка остаётся на месте");
+    const markers = container.byClass("plot-points").flatMap(group => group.children);
+    assert.equal(markers.length,u === null ? 2 : 4,"видны только точки выбранного шага");
+    for (const x of [u,v]) {
+      if (x === null) continue;
+      const y = curve.y(x);
+      assert.ok(xMin < x && x < xMax && yMin < -y && y < yMax,"единый масштаб охватывает обе точки каждого шага");
+      assert.ok(markers.some(marker => marker.getAttribute("cx") === String(plot.toPixel([x,y])[0])), "метки следуют за текущей абсциссой");
+    }
+  }
 });

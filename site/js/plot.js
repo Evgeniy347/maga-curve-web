@@ -97,6 +97,7 @@ export class Plot {
     this.range = range;
     const { view, left, top, size } = LAYOUT;
     const clip = `${this.id}-clip`;
+    this.activePoints = curveLines.length ? element("g") : null;
     const svg = element("svg", {
       class: "plot-svg",
       viewBox: `0 0 ${view} ${view}`,
@@ -113,6 +114,7 @@ export class Plot {
         this.polylines("plot-chord", [chord]),
         this.reflection(R, third),
         this.curvePoints(points, radius),
+        ...(this.activePoints ? [this.activePoints] : []),
         this.highlightRings(highlights, radius),
         this.thirdPoint(R, third),
       ]),
@@ -126,6 +128,10 @@ export class Plot {
   showAbscissas(points, u, v) {
     const { top, size } = LAYOUT;
     const guides = [];
+    if (this.activePoints) {
+      const active = points.filter(([x]) => x === u || x === v);
+      this.activePoints.replaceChildren(this.curvePoints(active, POINT_RADIUS.max));
+    }
     for (const [name, value] of [["u", u], ["v", v]]) {
       if (value === null) continue;
       const [x] = this.toPixel([value, 0]);

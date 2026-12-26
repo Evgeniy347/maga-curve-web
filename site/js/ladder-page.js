@@ -10,9 +10,9 @@ function coordinate(x) {
   return String(Number(x.toPrecision(6))).replaceAll("-", "−");
 }
 
-function realScene(curve, row) {
+export function prepareRealLadderPlot(plot, curve, rows, description) {
   const points = [];
-  for (const x of new Set([row.u, row.v])) {
+  for (const x of new Set(rows.flatMap(({u, v}) => [u, v]))) {
     if (x === null) continue;
     const y = curve.y(x);
     if (!Number.isFinite(y)) throw new RangeError("Недостаточно точности для отображения точки.");
@@ -24,7 +24,8 @@ function realScene(curve, row) {
   if (bounds.some(v => !Number.isFinite(v) || Math.abs(v) > 1e12) || range.xMax - range.xMin < 1e-10) {
     throw new RangeError("Точки выходят за пределы масштаба графика. Измените параметры.");
   }
-  return { range, points, curveLines: [realCurvePolyline(curve, range)], caption: "Кривая Монтгомери над ℝ" };
+  plot.render({ range, curveLines: [realCurvePolyline(curve, range)], caption: "Кривая Монтгомери над ℝ", description });
+  return points;
 }
 
 function operationName(op, previous, isLeft) {
@@ -67,7 +68,7 @@ export function startLadder(root, form, params) {
   const body = get(".ladder tbody");
   const bits = get("#bits");
   const plot = new Plot(get("#plot"));
-  let timer, rows, current, points, scenes;
+  let timer, rows, current, points;
 
   function pause() {
     clearInterval(timer);
@@ -79,11 +80,6 @@ export function startLadder(root, form, params) {
     current = i;
     const row = rows[i];
     const previous = rows[i - 1];
-    if (real) {
-      const scene = scenes[i];
-      plot.render({ ...scene, description });
-      points = scene.points;
-    }
     plot.showAbscissas(points, row.u, row.v);
     get("#u-value").textContent = "u = " + coordinate(row.u);
     get("#v-value").textContent = "v = " + coordinate(row.v);
@@ -149,7 +145,7 @@ export function startLadder(root, form, params) {
       let py;
       if (real) {
         rows = realMontgomeryLadder(curve, n, px);
-        scenes = rows.map(row => realScene(curve, row));
+        points = prepareRealLadderPlot(plot, curve, rows, description);
         py = curve.y(px);
       } else {
         rows = montgomeryLadder(curve, n, px);

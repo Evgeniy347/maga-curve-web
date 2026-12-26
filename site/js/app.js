@@ -1,3 +1,4 @@
+import { startLadder } from "./ladder-page.js";
 import { MONTGOMERY_FORM, REAL_MONTGOMERY_FORM, REAL_WEIERSTRASS_FORM, WEIERSTRASS_FORM } from "./forms.js";
 import { AdditionPage, MultiplicationPage } from "./page.js";
 import { RealAdditionPage, RealMultiplicationPage } from "./reals-page.js";
@@ -23,4 +24,15 @@ const OPERATIONS = {
 };
 
 const { form, op } = document.querySelector("main").dataset;
-OPERATIONS[op](form).update();
+const params = new URLSearchParams(location.search);
+const ladder = document.querySelector("#x-only");
+if (ladder && params.get("method") === "x") {
+  startLadder(document, FIELD_FORMS[form], params);
+} else {
+  const page = OPERATIONS[op](form);
+  if (ladder) page.onUpdate(({curve, n, P}) => {
+    ladder.removeAttribute("aria-current");
+    ladder.search = new URLSearchParams({method: "x", a: curve.A, b: curve.B, p: curve.p, n, px: P?.[0] ?? 0});
+  });
+  page.update();
+}

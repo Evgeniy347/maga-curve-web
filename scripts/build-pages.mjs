@@ -51,7 +51,7 @@ const SETTINGS = {
       callout: `<b>Та же кривая в форме Вейерштрасса.</b> Замена ${mono("X = x + 2")} переводит её в ${mono("Y² = X³ + 18X + 14")}; λ и ${m("y")} совпадают, ${m("x")} сдвигаются на 2. <a href="weierstrass-add.html">Сравнить шаги →</a>`,
     },
     mul: {
-      lead: `Так владелец ключа считает открытый ключ ${m("Q")} = [${m("d")}]${m("G")}: по битам ${m("d")} слева направо удвоить и, если бит равен 1, прибавить ${m("G")}. По умолчанию — ключ ${mono("d = 538")} из ручного прогона на кривой диссертации.`,
+      lead: `Вычислите [n]P бинарным методом по обеим координатам или пройдите лестницу Монтгомери по одной координате x. В примере из ВКР n = 538.`,
       defaults: { a: 6, b: 1, p: 29, n: 538, px: 9, py: 8 },
       presets: FIELD_PRODUCT,
       base: "(9, 8)",
@@ -303,7 +303,7 @@ ${sectionHead(formKey, op)}${siteTabs(formKey, op)}  <div class="tool-head">
     <h2>${operation.heading}</h2>
     <p class="gw-lead">${settings.lead}</p>
   </div>
-  <div class="tool">
+${formKey === "montgomery" && op === "mul" ? ladderPanel(settings.defaults) : ""}  <div class="tool">
     <section class="card plot-card" aria-label="График">
       <div class="plot-toolbar"><span class="gw-eyebrow">Примеры</span>${chips(file, settings.presets)}</div>
       <div id="plot"></div>
@@ -337,7 +337,7 @@ export function landingPage() {
         <h3>${form.name}</h3>
         <p class="eqline">${form.equation}</p>
         <p>${key === "montgomery"
-    ? `${mono("y² = x³ + 6x² + x")} над ${F} при ${m("p")} = 29: #${m("E")} = 40 = 8·5, ${m("G")} = (9, 8) порядка 5. Над ℝ — овал и ветвь.`
+    ? `${mono("y² = x³ + 6x² + x")} над ${F} при ${m("p")} = 29: #${m("E")} = 40 = 8·5, ${m("G")} = (9, 8) порядка 5. Над ℝ — овал и ветвь. <a href="montgomery-mul.html?method=x">Лестница Монтгомери по x</a>.`
     : `Та же кривая после замены ${mono("X = x + 2")}: ${mono("y² = x³ + 18x + 14")}. Шаги сравниваются с формой Монтгомери.`}</p>
         <ul class="tool-links">${toolLinks(key)}</ul>
       </section>`).join("\n");
@@ -378,4 +378,41 @@ export function buildPages() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const [file, html] of Object.entries(buildPages())) writeFileSync(new URL(file, SITE), html);
   console.log(`built ${Object.keys(buildPages()).length} pages into site/`);
+}
+function ladderPanel(defaults) {
+  const fields = [["a","A"],["b","B"],["p","p"],["px","x(P)"],["n","n"]];
+  return `  <div class="plot-toolbar methods">
+    <span class="gw-eyebrow">Метод</span>
+    <a class="gw-chip" id="binary" href="montgomery-mul.html" aria-current="true">Бинарный · x, y</a>
+    <a class="gw-chip" id="x-only" href="montgomery-mul.html?method=x">Лестница Монтгомери · только x</a>
+  </div>
+  <template id="ladder">
+    <section class="ladder">
+      <form class="card panel" id="parameters">
+        ${fields.map(([key,label]) => field(key,label,defaults[key])).join("")}
+        <a href="montgomery-mul.html?method=x">Пример ВКР</a>
+      </form>
+      <p role="alert" id="error"></p>
+      <div id="run">
+        <section class="card panel">
+          <div class="plot-toolbar"><strong id="answer" class="mono"></strong><span id="cost"></span></div>
+          <div class="plot-toolbar" id="bits"></div>
+          <div class="plot-toolbar">
+            <button class="gw-btn gw-btn-primary" id="play">Пуск</button>
+            <button class="gw-btn gw-btn-secondary" id="prev">Назад</button>
+            <button class="gw-btn gw-btn-secondary" id="next">Далее</button>
+            <button class="gw-btn gw-btn-ghost" id="reset">К началу</button>
+          </div>
+          <p id="progress" aria-live="polite"></p>
+          <div class="registers mono"><div id="left"></div><div id="right"></div></div>
+          <p class="hint">Обе операции используют предыдущую пару. Все дроби вычисляются по модулю p. Символ ∞ обозначает точку на бесконечности.</p>
+        </section>
+        <section class="card panel">
+          <h2>Таблица шагов</h2>
+          <div class="scroll"><table class="gw-table mono"><thead><tr><th>Шаг</th><th>Бит</th><th>m</th><th>u′</th><th>v′</th><th>Пара</th></tr></thead><tbody></tbody></table></div>
+        </section>
+      </div>
+    </section>
+  </template>
+`;
 }

@@ -43,3 +43,14 @@ export function largestPrimeFactor(n) {
   }
   return remaining > 1 ? remaining : largest;
 }
+export function isSquare(value, p) {
+  if (value === 0) return true;
+  let power = (p - 1) / 2;
+  let result = 1;
+  while (power > 0) {
+    if (power % 2) result = mod(result * value, p);
+    value = mod(value * value, p);
+    power = Math.floor(power / 2);
+  }
+  return result === 1;
+}

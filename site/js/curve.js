@@ -1,4 +1,4 @@
-import { inverse, isPrime, mod } from "./field.js";
+import { inverse, isPrime, isSquare, mod } from "./field.js";
 
 export const INFINITY = null;
 
@@ -291,4 +291,38 @@ export function doubleAndAdd(curve, scalar, point) {
     }
   }
   return chain.map((step) => ({ ...step, multiplier: Math.sign(scalar) * step.multiplier }));
+}
+function quotientStep(name, numerator, denominator, p) {
+  const top = mod(numerator, p);
+  const bottom = mod(denominator, p);
+  const inv = inverse(bottom, p);
+  return { name, top, bottom, inv, value: inv === null ? INFINITY : mod(top * inv, p) };
+}
+
+function doubleX({ A, p }, x) {
+  if (x === INFINITY) return { name: "D(∞)", value: INFINITY };
+  return quotientStep(`D(${x})`, (x * x - 1) ** 2, 4 * x * (x * x + A * x + 1), p);
+}
+
+function sumX({ p }, x, u, v) {
+  const name = `S(${u ?? "∞"}, ${v ?? "∞"})`;
+  if (u === INFINITY || v === INFINITY) return { name, value: u ?? v };
+  return quotientStep(name, (u * v - 1) ** 2, x * (u - v) ** 2, p);
+}
+
+export function montgomeryLadder(curve, n, x) {
+  const { p, B } = curve;
+  if (p <= 2 || !curve.isFieldPrime()) throw new RangeError("Нужно нечётное простое p.");
+  if (curve.C !== 1 || curve.D !== 0 || curve.isSingular()) throw new RangeError("Для формы Монтгомери B(A² − 4) не должно делиться на p.");
+  if (!Number.isSafeInteger(n) || !Number.isInteger(x) || x < 0 || x >= p) throw new RangeError("Укажите целое n и целое x от 0 до p − 1.");
+  if (!isSquare(mod(curve.rhs(x) * inverse(B, p), p), p)) throw new RangeError("На этой кривой нет точки с указанной координатой x.");
+  const rows = [{ m: 0, u: INFINITY, v: x }];
+  for (const bit of Math.abs(n).toString(2)) {
+    const { m, u, v } = rows.at(-1);
+    const d = doubleX(curve, bit === "0" ? u : v);
+    const s = sumX(curve, x, u, v);
+    const [left, right] = bit === "0" ? [d, s] : [s, d];
+    rows.push({ bit, m: 2 * m + Number(bit), u: left.value, v: right.value, left, right });
+  }
+  return rows;
 }

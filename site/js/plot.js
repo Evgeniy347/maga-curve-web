@@ -118,7 +118,28 @@ export class Plot {
       ]),
       ...badges.map(({ name, role, point }) => this.badge(name, role, point)),
     ]);
+    this.guides = element("g", { class: "plot-guides" });
+    svg.append(this.guides);
     this.container.replaceChildren(svg);
+  }
+
+  showAbscissas(points, u, v) {
+    const { top, size } = LAYOUT;
+    const guides = [];
+    for (const [name, value] of [["u", u], ["v", v]]) {
+      if (value === null) continue;
+      const [x] = this.toPixel([value, 0]);
+      const outer = name === "v" && u === v;
+      const rings = points.filter(point => point[0] === value).map(point => {
+        const [, cy] = this.toPixel(point);
+        return element("circle", { cx: x, cy, r: outer ? 11 : 7 });
+      });
+      guides.push(element("g", { class: "guide-" + name }, [
+        element("line", { x1: x, x2: x, y1: top, y2: top + size }),
+        ...rings,
+      ]));
+    }
+    this.guides.replaceChildren(...guides);
   }
 
   grid() {

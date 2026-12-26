@@ -51,7 +51,7 @@ const SETTINGS = {
       callout: `<b>Та же кривая в форме Вейерштрасса.</b> Замена ${mono("X = x + 2")} переводит её в ${mono("Y² = X³ + 18X + 14")}; λ и ${m("y")} совпадают, ${m("x")} сдвигаются на 2. <a href="weierstrass-add.html">Сравнить шаги →</a>`,
     },
     mul: {
-      lead: `Вычислите [n]P бинарным методом по обеим координатам или пройдите лестницу Монтгомери по одной координате x. В примере из ВКР n = 538.`,
+      lead: `Вычислите [n]P бинарным методом по обеим координатам или пройдите лестницу Монтгомери по одной координате x.`,
       defaults: { a: 6, b: 1, p: 29, n: 538, px: 9, py: 8 },
       presets: FIELD_PRODUCT,
       base: "(9, 8)",
@@ -380,22 +380,23 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(`built ${Object.keys(buildPages()).length} pages into site/`);
 }
 function ladderPanel(defaults) {
-  const fields = [["a","A"],["b","B"],["p","p"],["px","x(P)"],["n","n"]];
+  const examples = FIELD_PRODUCT.map(({label, values}) => ({label, values: [["method", "x"], ...values.filter(([key]) => key !== "py")]}));
   return `  <div class="plot-toolbar methods">
     <span class="gw-eyebrow">Метод</span>
     <a class="gw-chip" id="binary" href="montgomery-mul.html" aria-current="true">Бинарный · x, y</a>
     <a class="gw-chip" id="x-only" href="montgomery-mul.html?method=x">Лестница Монтгомери · только x</a>
   </div>
   <template id="ladder">
-    <section class="ladder">
-      <form class="card panel" id="parameters">
-        ${fields.map(([key,label]) => field(key,label,defaults[key])).join("")}
-        <a href="montgomery-mul.html?method=x">Пример ВКР</a>
-      </form>
-      <p role="alert" id="error"></p>
-      <div id="run">
-        <section class="card panel">
-          <div class="plot-toolbar"><strong id="answer" class="mono"></strong><span id="cost"></span></div>
+    <section class="tool ladder">
+      <section class="card plot-card" aria-label="График">
+        <div class="plot-toolbar"><span class="gw-eyebrow">Примеры</span>${chips("montgomery-mul.html", examples)}</div>
+        <div id="plot"></div>
+        <div id="player">
+          <ul class="legend mono">
+            <li><i class="dot"></i><strong id="u-value"></strong></li>
+            <li><i class="dot"></i><strong id="v-value"></strong></li>
+            <li id="counter"></li>
+          </ul>
           <div class="plot-toolbar" id="bits"></div>
           <div class="plot-toolbar">
             <button class="gw-btn gw-btn-primary" id="play">Пуск</button>
@@ -403,6 +404,27 @@ function ladderPanel(defaults) {
             <button class="gw-btn gw-btn-secondary" id="next">Далее</button>
             <button class="gw-btn gw-btn-ghost" id="reset">К началу</button>
           </div>
+        </div>
+        <p role="alert" id="error"></p>
+      </section>
+      <div class="side">
+        <section class="card panel" id="summary">
+          <h2>Кривая и цена</h2>
+          <p class="equation"></p>
+          <p id="cost"></p>
+        </section>
+        <section class="card panel">
+          <h2>Параметры и точка</h2>
+          <form id="parameters">
+            <fieldset><legend>Коэффициенты и поле</legend><div class="row">${["a","b","p"].map(key => field(key,key === "p" ? key : key.toUpperCase(),defaults[key])).join("")}</div></fieldset>
+            <fieldset><legend>Множитель и координата точки</legend><div class="row two">${field("n","n",defaults.n)}${field("px","x(P)",defaults.px,"is-p")}</div></fieldset>
+          </form>
+          <p class="sum-line mono" id="answer"></p>
+          <p class="hint">Лестница использует только x. На графике подсвечены все точки с этой абсциссой. Двойное кольцо означает, что u = v.</p>
+        </section>
+        <div id="run" class="side">
+        <section class="card panel">
+          <h2>Ход вычисления</h2>
           <p id="progress" aria-live="polite"></p>
           <div class="registers mono"><div id="left"></div><div id="right"></div></div>
           <p class="hint">Обе операции используют предыдущую пару. Все дроби вычисляются по модулю p. Символ ∞ обозначает точку на бесконечности.</p>
@@ -411,6 +433,7 @@ function ladderPanel(defaults) {
           <h2>Таблица шагов</h2>
           <div class="scroll"><table class="gw-table mono"><thead><tr><th>Шаг</th><th>Бит</th><th>m</th><th>u′</th><th>v′</th><th>Пара</th></tr></thead><tbody></tbody></table></div>
         </section>
+        </div>
       </div>
     </section>
   </template>

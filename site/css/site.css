@@ -178,7 +178,8 @@ section.block{padding:56px 0;border-top:1px solid var(--border)}
 .ladder #parameters{display:grid;gap:16px}
 .ladder [hidden],.ladder #error:empty,.ladder #plot:empty{display:none}
 .ladder .plot-card{min-width:0;grid-template-columns:minmax(0,1fr)}
-.ladder #plot{margin:auto;width:100%;max-width:min(540px, max(320px, 100vh - 365px));min-width:0}
+.ladder #plot{margin:auto;width:100%;max-width:min(540px, max(340px, 100vh - 308px));min-width:0}
+.ladder .plot-ticks text{font-size:17px}
 .ladder #cost,.ladder #answer,.ladder #answer+.hint{margin-top:12px}
 .ladder .legend{font-size:16px}
 .ladder .legend li:first-child,.guide-u{color:var(--p)}

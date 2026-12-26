@@ -30,7 +30,7 @@ export function startLadder(root, form, params) {
   get("#binary").removeAttribute("aria-current");
   get("#x-only").setAttribute("aria-current", "true");
   get("#parameters").onsubmit = event => event.preventDefault();
-  const inputs = [...get("#parameters").elements];
+  const inputs = [...root.querySelectorAll("#parameters input")];
   const body = get(".ladder tbody");
   const bits = get("#bits");
   const plot = new Plot(get("#plot"));

@@ -451,8 +451,7 @@ function ladderPanel(settings, op, file) {
         <div id="run" class="side">
         <section class="card panel">
           <h2>Ход вычисления</h2>
-          <p id="progress" aria-live="polite"></p>
-          <div class="registers mono"><div id="left"></div><div id="right"></div></div>
+          <div class="ladder-details" aria-live="polite"></div>
           <p class="hint">Обе операции используют предыдущую пару. ${real ? "В таблице и формулах числа округлены для показа." : "Все дроби вычисляются по модулю p."} Символ ∞ обозначает точку на бесконечности.</p>
         </section>
         <section class="card panel">

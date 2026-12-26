@@ -225,7 +225,13 @@ section.block{padding:56px 0;border-top:1px solid var(--border)}
 .ladder #error:not(:empty){color:var(--r);margin:16px 0}
 .ladder #answer{font-size:20px;color:var(--r);font-weight:600}
 .ladder #cost,.ladder .hint{font-size:14px;color:var(--muted)}
-.ladder #bits,.ladder #progress,.registers{margin:16px 0}
+.ladder #bits,.registers{margin:16px 0}
+.ladder-details{display:grid;grid-template-columns:minmax(0,1fr);margin-top:16px}
+.ladder-details>div{grid-area:1/1;visibility:hidden}
+.ladder-details>div.selected{visibility:visible}
+[data-op="reals-mul"] .ladder #player .legend{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}
+@media(max-width:520px){[data-op="reals-mul"] .ladder #counter{grid-column:1/-1;margin:0}}
+
 .ladder #bits{gap:5px;font-family:var(--mono)}
 .ladder #bits button{min-width:30px;padding:5px 8px}
 .ladder #bits [aria-pressed=true]{background:var(--accent);color:var(--surface)}

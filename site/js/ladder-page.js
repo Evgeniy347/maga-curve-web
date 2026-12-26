@@ -67,6 +67,7 @@ export function startLadder(root, form, params) {
   const inputs = [...root.querySelectorAll("#parameters input")];
   const body = get(".ladder tbody");
   const bits = get("#bits");
+  const details = get(".ladder-details");
   const plot = new Plot(get("#plot"));
   let timer, rows, current, points;
 
@@ -79,17 +80,13 @@ export function startLadder(root, form, params) {
   function show(i) {
     current = i;
     const row = rows[i];
-    const previous = rows[i - 1];
     plot.showAbscissas(points, row.u, row.v);
     get("#u-value").textContent = "u = " + coordinate(row.u);
     get("#v-value").textContent = "v = " + coordinate(row.v);
     get("#counter").textContent = `Шаг ${i} из ${rows.length - 1}`;
     get("#prev").disabled = i === 0;
     get("#next").disabled = i === rows.length - 1;
-    get("#progress").textContent = `Шаг ${i} из ${rows.length - 1} · m = ${row.m} · ` +
-      (previous ? `бит ${row.bit} · ${pair(previous)} → ${pair(row)}` : `начальная пара ${pair(row)}`);
-    register(get("#left"), "u = x([m]P)", row.u, row.left && { ...row.left, name: operationName(row.left, previous, true) });
-    register(get("#right"), "v = x([m+1]P)", row.v, row.right && { ...row.right, name: operationName(row.right, previous, false) });
+    [...details.children].forEach((step, j) => step.classList.toggle("selected", j === i));
     [...body.rows].forEach((tr, j) => tr.classList.toggle("selected", j === i));
     [...bits.children].forEach((button, j) => button.setAttribute("aria-pressed", String(j + 1 === i)));
     if (!timer || i === rows.length - 1) pause();
@@ -100,7 +97,25 @@ export function startLadder(root, form, params) {
     show(i);
   }
 
+  function stepDetails(row, i) {
+    const previous = rows[i - 1];
+    const step = document.createElement("div");
+    const progress = document.createElement("p");
+    progress.textContent = `Шаг ${i} из ${rows.length - 1} · m = ${row.m} · ` +
+      (previous ? `бит ${row.bit} · ${pair(previous)} → ${pair(row)}` : `начальная пара ${pair(row)}`);
+    const registers = document.createElement("div");
+    registers.className = "registers mono";
+    const left = document.createElement("div");
+    const right = document.createElement("div");
+    register(left, "u = x([m]P)", row.u, row.left && { ...row.left, name: operationName(row.left, previous, true) });
+    register(right, "v = x([m+1]P)", row.v, row.right && { ...row.right, name: operationName(row.right, previous, false) });
+    registers.append(left, right);
+    step.append(progress, registers);
+    return step;
+  }
+
   function render() {
+    details.replaceChildren(...rows.map(stepDetails));
     body.replaceChildren();
     bits.replaceChildren();
     rows.forEach((row, i) => {

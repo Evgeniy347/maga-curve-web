@@ -70,7 +70,7 @@ const SETTINGS = {
       callout: `<b>Над конечным полем — те же формулы.</b> Деление заменяется умножением на обратный по модулю ${m("p")}, а прямая «наматывается» на квадрат ${m("p")}×${m("p")}. <a href="montgomery-add.html">Сложение над ${F} →</a>`,
     },
     "reals-mul": {
-      lead: `${m("Q")} = ${m("n")}·${m("P")} на кривой диссертации над ℝ. Вместо ${m("n")} − 1 сложений — бинарный метод: по битам ${m("n")} слева направо удвоить и, если бит равен 1, прибавить ${m("P")}.`,
+      lead: `Вычислите [n]P бинарным методом по обеим координатам или пройдите лестницу Монтгомери по одной координате x.`,
       defaults: { a: 6, b: 1, n: 5, px: -1, py: 2 },
       presets: [2, 5, -3, 13].map((n) => preset(`n = ${n < 0 ? `−${-n}` : n}`, [["a", 6], ["b", 1], ["n", n], ["px", -1], ["py", 2]])),
       callout: `<b>Над конечным полем — та же цепочка.</b> В ручном прогоне ключ ${mono("d = 538 = 1000011010₂")} даёт 9 удвоений и 3 сложения. <a href="montgomery-mul.html">Умножение над ${F} →</a>`,
@@ -154,9 +154,10 @@ ${links.join("\n")}
 `;
 }
 
-function operationLabel(form, op) {
-  const suffix = form === "montgomery" && op === "mul" ? " (бинарный метод)" : "";
-  return OPERATIONS[op].tab + suffix;
+function operationLabel(form, op, ladder = false) {
+  if (form !== "montgomery") return OPERATIONS[op].tab;
+  const method = op.endsWith("add") ? "Сложение" : ladder ? "Лестница" : "Бинарный метод";
+  return method + " · " + (op.startsWith("reals") ? "ℝ" : "𝔽<sub>p</sub>");
 }
 
 export function sectionHead(currentForm, currentOp) {
@@ -186,10 +187,10 @@ ${[overview, ...forms].join("\n")}
     const current = key === currentOp ? ' aria-current="page"' : "";
     const tab = (url, label, active, id = "") =>
       `    <a class="gw-tab" href="${url}"${active}${id && current ? ' id="' + id + '"' : ""}>${label}</a>`;
-    if (currentForm !== "montgomery" || key !== "mul") return [tab(href, op.tab, current)];
+    if (currentForm !== "montgomery" || key.endsWith("add")) return [tab(href, operationLabel(currentForm, key), current)];
     return [
       tab(href, operationLabel(currentForm, key), current, "binary"),
-      tab(href + "?method=x", op.tab + " (лестница Монтгомери)", "", "x-only"),
+      tab(href + "?method=x", operationLabel(currentForm, key, true), "", "x-only"),
     ];
   });
   return formTabs + `  <nav class="gw-tabs op-tabs" aria-label="Операция">
@@ -318,7 +319,7 @@ ${sectionHead(formKey, op)}${siteTabs(formKey, op)}  <div class="tool-head">
     <h2>${operation.heading}</h2>
     <p class="gw-lead">${settings.lead}</p>
   </div>
-${formKey === "montgomery" && op === "mul" ? ladderPanel(settings.defaults) : ""}  <div class="tool">
+${formKey === "montgomery" && op.endsWith("mul") ? ladderPanel(settings, op, file) : ""}  <div class="tool">
     <section class="card plot-card" aria-label="График">
       <div class="plot-toolbar"><span class="gw-eyebrow">Примеры</span>${chips(file, settings.presets)}</div>
       <div id="plot"></div>
@@ -352,7 +353,7 @@ export function landingPage() {
         <h3>${form.name}</h3>
         <p class="eqline">${form.equation}</p>
         <p>${key === "montgomery"
-    ? `${mono("y² = x³ + 6x² + x")} над ${F} при ${m("p")} = 29: #${m("E")} = 40 = 8·5, ${m("G")} = (9, 8) порядка 5. Над ℝ — овал и ветвь. <a href="montgomery-mul.html?method=x">Лестница Монтгомери по x</a>.`
+    ? `${mono("y² = x³ + 6x² + x")} над ${F} при ${m("p")} = 29: #${m("E")} = 40 = 8·5, ${m("G")} = (9, 8) порядка 5. Лестница Монтгомери по x доступна <a href="montgomery-mul.html?method=x">над 𝔽<sub>p</sub></a> и <a href="montgomery-reals-mul.html?method=x">над ℝ</a>.`
     : `Та же кривая после замены ${mono("X = x + 2")}: ${mono("y² = x³ + 18x + 14")}. Шаги сравниваются с формой Монтгомери.`}</p>
         <ul class="tool-links">${toolLinks(key)}</ul>
       </section>`).join("\n");
@@ -394,12 +395,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const [file, html] of Object.entries(buildPages())) writeFileSync(new URL(file, SITE), html);
   console.log(`built ${Object.keys(buildPages()).length} pages into site/`);
 }
-function ladderPanel(defaults) {
-  const examples = FIELD_PRODUCT.map(({label, values}) => ({label, values: [["method", "x"], ...values.filter(([key]) => key !== "py")]}));
+function ladderPanel(settings, op, file) {
+  const real = op === "reals-mul";
+  const defaults = real ? { ...settings.defaults, px: -3 } : settings.defaults;
+  const presets = real ? [
+    ...[5, 13, -3].map(n => preset("n = " + n, [["a",6],["b",1],["px",-3],["n",n]])),
+    preset("[4]P = ∞", [["a",6],["b",1],["px",-1],["n",4]]),
+    preset("B = 4", [["a",6],["b",4],["px",-1.5],["n",5]]),
+  ] : settings.presets;
+  const examples = presets.map(({label, values}) => ({label, values: [["method", "x"], ...values.filter(([key]) => key !== "py")]}));
   return `  <template id="ladder">
     <section class="tool ladder">
       <section class="card plot-card" aria-label="График">
-        <div class="plot-toolbar"><span class="gw-eyebrow">Примеры</span>${chips("montgomery-mul.html", examples)}</div>
+        <div class="plot-toolbar"><span class="gw-eyebrow">Примеры</span>${chips(file, examples)}</div>
         <div id="plot"></div>
         <div id="player">
           <ul class="legend mono">
@@ -426,8 +434,8 @@ function ladderPanel(defaults) {
         <section class="card panel">
           <h2>Параметры и точка</h2>
           <form id="parameters">
-            <fieldset><legend>Коэффициенты и поле</legend><div class="row">${["a","b","p"].map(key => field(key,key === "p" ? key : key.toUpperCase(),defaults[key])).join("")}</div></fieldset>
-            <fieldset><legend>Множитель и координата точки</legend><div class="row two">${field("n","n",defaults.n)}${field("px","x(P)",defaults.px,"is-p")}</div></fieldset>
+            <fieldset><legend>${real ? "Коэффициенты · B > 0" : "Коэффициенты и поле"}</legend><div class="row${real ? " two" : ""}">${(real ? ["a","b"] : ["a","b","p"]).map(key => field(key,key === "p" ? key : key.toUpperCase(),defaults[key],"",false,real)).join("")}</div></fieldset>
+            <fieldset><legend>Множитель и координата точки</legend><div class="row two">${field("n","n",defaults.n)}${field("px","x(P)",defaults.px,"is-p",false,real)}</div></fieldset>
           </form>
           <p class="sum-line mono" id="answer"></p>
           <p class="hint">Лестница использует только x. На графике подсвечены все точки с этой абсциссой. Двойное кольцо означает, что u = v.</p>
@@ -437,7 +445,7 @@ function ladderPanel(defaults) {
           <h2>Ход вычисления</h2>
           <p id="progress" aria-live="polite"></p>
           <div class="registers mono"><div id="left"></div><div id="right"></div></div>
-          <p class="hint">Обе операции используют предыдущую пару. Все дроби вычисляются по модулю p. Символ ∞ обозначает точку на бесконечности.</p>
+          <p class="hint">Обе операции используют предыдущую пару. ${real ? "В таблице и формулах числа округлены для показа." : "Все дроби вычисляются по модулю p."} Символ ∞ обозначает точку на бесконечности.</p>
         </section>
         <section class="card panel">
           <h2>Таблица шагов</h2>

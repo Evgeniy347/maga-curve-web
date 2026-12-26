@@ -27,11 +27,11 @@ const { form, op } = document.querySelector("main").dataset;
 const params = new URLSearchParams(location.search);
 const ladder = document.querySelector("#x-only");
 if (ladder && params.get("method") === "x") {
-  startLadder(document, FIELD_FORMS[form], params);
+  startLadder(document, (op === "reals-mul" ? REAL_FORMS : FIELD_FORMS)[form], params);
 } else {
   const page = OPERATIONS[op](form);
   if (ladder) page.onUpdate(({curve, n, P}) => {
-    ladder.search = new URLSearchParams({method: "x", a: curve.A, b: curve.B, p: curve.p, n, px: P?.[0] ?? 0});
+    ladder.search = new URLSearchParams({method: "x", a: curve.A, b: curve.B, ...(curve.p && {p: curve.p}), n, px: P?.[0] ?? 0});
   });
   page.update();
 }

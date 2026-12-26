@@ -316,13 +316,66 @@ export function montgomeryLadder(curve, n, x) {
   if (curve.C !== 1 || curve.D !== 0 || curve.isSingular()) throw new RangeError("Для формы Монтгомери B(A² − 4) не должно делиться на p.");
   if (!Number.isSafeInteger(n) || !Number.isInteger(x) || x < 0 || x >= p) throw new RangeError("Укажите целое n и целое x от 0 до p − 1.");
   if (!isSquare(mod(curve.rhs(x) * inverse(B, p), p), p)) throw new RangeError("На этой кривой нет точки с указанной координатой x.");
+  return ladderRows(n, x, t => doubleX(curve, t), (u,v) => sumX(curve, x, u, v));
+}
+
+function ladderRows(n, x, double, sum) {
   const rows = [{ m: 0, u: INFINITY, v: x }];
   for (const bit of Math.abs(n).toString(2)) {
     const { m, u, v } = rows.at(-1);
-    const d = doubleX(curve, bit === "0" ? u : v);
-    const s = sumX(curve, x, u, v);
+    const d = double(bit === "0" ? u : v);
+    const s = sum(u, v);
     const [left, right] = bit === "0" ? [d, s] : [s, d];
     rows.push({ bit, m: 2 * m + Number(bit), u: left.value, v: right.value, left, right });
   }
   return rows;
+}
+
+const REAL_DIGITS = 96;
+const UNIT = 10n ** BigInt(REAL_DIGITS);
+
+function fixed(value) {
+  const [digits, exponent = 0] = String(value).split("e");
+  const decimals = digits.split(".")[1]?.length ?? 0;
+  const shift = REAL_DIGITS + Number(exponent) - decimals;
+  if (shift < 0) throw new RangeError("Слишком малое значение для расчёта.");
+  return BigInt(digits.replace(".", "")) * 10n ** BigInt(shift);
+}
+
+function decimal(value, degree = 1) {
+  if (value === INFINITY) return INFINITY;
+  const number = Number(`${value}e-${REAL_DIGITS * degree}`);
+  if (!Number.isFinite(number)) throw new RangeError("Значение выходит за пределы точности.");
+  return number;
+}
+
+function realQuotient(name, top, bottom) {
+  const value = bottom === 0n ? INFINITY : top / bottom;
+  if (value === 0n && top !== 0n) throw new RangeError("Недостаточно точности для этого шага.");
+  return { name, value, top: decimal(top, 4), bottom: decimal(bottom, 3) };
+}
+
+export function realMontgomeryLadder(curve, n, x) {
+  const { A, B, C, D } = curve;
+  if (![A, B, x].every(Number.isFinite) || B <= 0 || !Number.isSafeInteger(n)) {
+    throw new RangeError("Введите числа A и x, положительное B и целое n.");
+  }
+  if (C !== 1 || D !== 0 || curve.isSingular()) throw new RangeError("Для формы Монтгомери A ≠ ±2.");
+  const a = fixed(A);
+  const base = fixed(x);
+  const rhs = t => t * (t * t + a * t + UNIT * UNIT);
+  if (rhs(base) < 0n) throw new RangeError("На кривой нет действительной точки с этой абсциссой.");
+  function double(t) {
+    if (t === INFINITY) return { name: "D(∞)", value: INFINITY };
+    return realQuotient("D", (t * t - UNIT * UNIT) ** 2n, 4n * rhs(t));
+  }
+  function sum(u, v) {
+    if (u === INFINITY || v === INFINITY) return { name: "S", value: u ?? v };
+    return realQuotient("S", (u * v - UNIT * UNIT) ** 2n, base * (u - v) ** 2n);
+  }
+  const convert = op => ({ ...op, value: decimal(op.value), real: true });
+  return ladderRows(n, base, double, sum).map(({u,v,left,right,...step}) => ({
+    ...step, u: decimal(u), v: decimal(v),
+    ...(left && {left: convert(left), right: convert(right)}),
+  }));
 }

@@ -17,7 +17,7 @@
       <li><a href="/">Новости</a></li>
       <li><a href="index.html">Точки эллиптических кривых</a></li>
       <li><a href="montgomery-add.html">Форма Монтгомери</a></li>
-      <li><span aria-current="page">Умножение над ℝ</span></li>
+      <li><span aria-current="page">Бинарный метод · ℝ</span></li>
     </ol></nav>
     <p class="gw-eyebrow">Учебный интерактив · магистерская диссертация</p>
     <h1>Точки эллиптических кривых</h1>
@@ -28,17 +28,69 @@
     <a class="gw-tab" href="weierstrass-reals-mul.html">Форма Вейерштрасса</a>
   </nav>
   <nav class="gw-tabs op-tabs" aria-label="Операция">
-    <a class="gw-tab" href="montgomery-add.html">Сложение над 𝔽<sub>p</sub></a>
-    <a class="gw-tab" href="montgomery-mul.html">Умножение над 𝔽<sub>p</sub> (бинарный метод)</a>
-    <a class="gw-tab" href="montgomery-mul.html?method=x">Умножение над 𝔽<sub>p</sub> (лестница Монтгомери)</a>
-    <a class="gw-tab" href="montgomery-reals-add.html">Сложение над ℝ</a>
-    <a class="gw-tab" href="montgomery-reals-mul.html" aria-current="page">Умножение над ℝ</a>
+    <a class="gw-tab" href="montgomery-add.html">Сложение · 𝔽<sub>p</sub></a>
+    <a class="gw-tab" href="montgomery-mul.html">Бинарный метод · 𝔽<sub>p</sub></a>
+    <a class="gw-tab" href="montgomery-mul.html?method=x">Лестница · 𝔽<sub>p</sub></a>
+    <a class="gw-tab" href="montgomery-reals-add.html">Сложение · ℝ</a>
+    <a class="gw-tab" href="montgomery-reals-mul.html" aria-current="page" id="binary">Бинарный метод · ℝ</a>
+    <a class="gw-tab" href="montgomery-reals-mul.html?method=x" id="x-only">Лестница · ℝ</a>
   </nav>
   <div class="tool-head">
     <p class="tool-form mono">By² = x³ + Ax² + x</p>
     <h2>Умножение точки на число над ℝ</h2>
-    <p class="gw-lead"><span class="m">Q</span> = <span class="m">n</span>·<span class="m">P</span> на кривой диссертации над ℝ. Вместо <span class="m">n</span> − 1 сложений — бинарный метод: по битам <span class="m">n</span> слева направо удвоить и, если бит равен 1, прибавить <span class="m">P</span>.</p>
+    <p class="gw-lead">Вычислите [n]P бинарным методом по обеим координатам или пройдите лестницу Монтгомери по одной координате x.</p>
   </div>
+  <template id="ladder">
+    <section class="tool ladder">
+      <section class="card plot-card" aria-label="График">
+        <div class="plot-toolbar"><span class="gw-eyebrow">Примеры</span><a class="gw-chip" href="montgomery-reals-mul.html?method=x&amp;a=6&amp;b=1&amp;px=-3&amp;n=5">n = 5</a><a class="gw-chip" href="montgomery-reals-mul.html?method=x&amp;a=6&amp;b=1&amp;px=-3&amp;n=13">n = 13</a><a class="gw-chip" href="montgomery-reals-mul.html?method=x&amp;a=6&amp;b=1&amp;px=-3&amp;n=-3">n = -3</a><a class="gw-chip" href="montgomery-reals-mul.html?method=x&amp;a=6&amp;b=1&amp;px=-1&amp;n=4">[4]P = ∞</a><a class="gw-chip" href="montgomery-reals-mul.html?method=x&amp;a=6&amp;b=4&amp;px=-1.5&amp;n=5">B = 4</a></div>
+        <div id="plot"></div>
+        <div id="player">
+          <ul class="legend mono">
+            <li><i class="dot"></i><strong id="u-value"></strong></li>
+            <li><i class="dot"></i><strong id="v-value"></strong></li>
+            <li id="counter"></li>
+          </ul>
+          <div class="plot-toolbar" id="bits"></div>
+          <div class="plot-toolbar">
+            <button class="gw-btn gw-btn-primary" id="play">Пуск</button>
+            <button class="gw-btn gw-btn-secondary" id="prev">Назад</button>
+            <button class="gw-btn gw-btn-secondary" id="next">Далее</button>
+            <button class="gw-btn gw-btn-ghost" id="reset">К началу</button>
+          </div>
+        </div>
+        <p role="alert" id="error"></p>
+      </section>
+      <div class="side">
+        <section class="card panel" id="summary">
+          <h2>Кривая и цена</h2>
+          <p class="equation"></p>
+          <p id="cost"></p>
+        </section>
+        <section class="card panel">
+          <h2>Параметры и точка</h2>
+          <form id="parameters">
+            <fieldset><legend>Коэффициенты · B > 0</legend><div class="row two"><div class="field"><label for="coefficient-a">A</label><input id="coefficient-a" name="a" value="6" type="number" step="any" inputmode="decimal"></div><div class="field"><label for="coefficient-b">B</label><input id="coefficient-b" name="b" value="1" type="number" step="any" inputmode="decimal"></div></div></fieldset>
+            <fieldset><legend>Множитель и координата точки</legend><div class="row two"><div class="field"><label for="multiplier-n">n</label><input id="multiplier-n" name="n" value="5" type="number" step="1" inputmode="numeric"></div><div class="field is-p"><label for="point-p-x">x(P)</label><input id="point-p-x" name="px" value="-3" type="number" step="any" inputmode="decimal"></div></div></fieldset>
+          </form>
+          <p class="sum-line mono" id="answer"></p>
+          <p class="hint">Лестница использует только x. На графике подсвечены все точки с этой абсциссой. Двойное кольцо означает, что u = v.</p>
+        </section>
+        <div id="run" class="side">
+        <section class="card panel">
+          <h2>Ход вычисления</h2>
+          <p id="progress" aria-live="polite"></p>
+          <div class="registers mono"><div id="left"></div><div id="right"></div></div>
+          <p class="hint">Обе операции используют предыдущую пару. В таблице и формулах числа округлены для показа. Символ ∞ обозначает точку на бесконечности.</p>
+        </section>
+        <section class="card panel">
+          <h2>Таблица шагов</h2>
+          <div class="scroll"><table class="gw-table mono"><thead><tr><th>Шаг</th><th>Бит</th><th>m</th><th>u′</th><th>v′</th><th>Пара</th></tr></thead><tbody></tbody></table></div>
+        </section>
+        </div>
+      </div>
+    </section>
+  </template>
   <div class="tool">
     <section class="card plot-card" aria-label="График">
       <div class="plot-toolbar"><span class="gw-eyebrow">Примеры</span><a class="gw-chip" href="montgomery-reals-mul.html?a=6&amp;b=1&amp;n=2&amp;px=-1&amp;py=2">n = 2</a><a class="gw-chip" href="montgomery-reals-mul.html?a=6&amp;b=1&amp;n=5&amp;px=-1&amp;py=2">n = 5</a><a class="gw-chip" href="montgomery-reals-mul.html?a=6&amp;b=1&amp;n=-3&amp;px=-1&amp;py=2">n = −3</a><a class="gw-chip" href="montgomery-reals-mul.html?a=6&amp;b=1&amp;n=13&amp;px=-1&amp;py=2">n = 13</a></div>

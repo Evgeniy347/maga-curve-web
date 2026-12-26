@@ -1,14 +1,43 @@
 import { Plot, plotRange, pointRadius } from "./plot.js";
-import { montgomeryLadder } from "./curve.js";
+import { realCurvePolyline, realPlotRange } from "./real-geometry.js";
+import { montgomeryLadder, realMontgomeryLadder } from "./curve.js";
 import { isValidModulus, isValidScalar } from "./page.js";
 
 const STEP_MS = 1500;
-const coordinate = x => x ?? "∞";
+function coordinate(x) {
+  if (x === null) return "∞";
+  if (Number.isInteger(x) && Math.abs(x) < 1e9) return String(x);
+  return String(Number(x.toPrecision(6))).replaceAll("-", "−");
+}
+
+function realScene(curve, row) {
+  const points = [];
+  for (const x of new Set([row.u, row.v])) {
+    if (x === null) continue;
+    const y = curve.y(x);
+    if (!Number.isFinite(y)) throw new RangeError("Недостаточно точности для отображения точки.");
+    points.push([x,y]);
+    if (y !== 0) points.push([x,-y]);
+  }
+  const range = realPlotRange(curve, points);
+  const bounds = Object.values(range);
+  if (bounds.some(v => !Number.isFinite(v) || Math.abs(v) > 1e12) || range.xMax - range.xMin < 1e-10) {
+    throw new RangeError("Точки выходят за пределы масштаба графика. Измените параметры.");
+  }
+  return { range, points, curveLines: [realCurvePolyline(curve, range)], caption: "Кривая Монтгомери над ℝ" };
+}
+
+function operationName(op, previous, isLeft) {
+  if (!op?.real) return op?.name ?? "–";
+  if (op.name === "S") return `S(${coordinate(previous.u)}, ${coordinate(previous.v)})`;
+  return `D(${coordinate(isLeft ? previous.u : previous.v)})`;
+}
 const pair = row => `(${coordinate(row.u)}, ${coordinate(row.v)})`;
 
 function calculation(op) {
   if (op.bottom === undefined) return op.name + " = " + coordinate(op.value);
   if (!op.bottom) return op.name + " → ∞ (знаменатель равен 0)";
+  if (op.real) return `${op.name} ≈ (${coordinate(op.top)}) / (${coordinate(op.bottom)}) ≈ ${coordinate(op.value)}`;
   return `${op.name} ≡ ${op.top} / ${op.bottom} ≡ ${op.top} · ${op.inv} ≡ ${op.value}`;
 }
 
@@ -26,6 +55,9 @@ function register(element, title, value, op) {
 
 export function startLadder(root, form, params) {
   const get = selector => root.querySelector(selector);
+  const real = get("main").dataset.op === "reals-mul";
+  const binaryUrl = get("#binary").href;
+  const description = "Кольца отмечают все точки с текущими абсциссами u и v.";
   get(".tool").replaceWith(get("#ladder").content.cloneNode(true));
   get("#binary").removeAttribute("aria-current");
   get("#x-only").setAttribute("aria-current", "page");
@@ -35,7 +67,7 @@ export function startLadder(root, form, params) {
   const body = get(".ladder tbody");
   const bits = get("#bits");
   const plot = new Plot(get("#plot"));
-  let timer, rows, current, points;
+  let timer, rows, current, points, scenes;
 
   function pause() {
     clearInterval(timer);
@@ -47,6 +79,11 @@ export function startLadder(root, form, params) {
     current = i;
     const row = rows[i];
     const previous = rows[i - 1];
+    if (real) {
+      const scene = scenes[i];
+      plot.render({ ...scene, description });
+      points = scene.points;
+    }
     plot.showAbscissas(points, row.u, row.v);
     get("#u-value").textContent = "u = " + coordinate(row.u);
     get("#v-value").textContent = "v = " + coordinate(row.v);
@@ -55,8 +92,8 @@ export function startLadder(root, form, params) {
     get("#next").disabled = i === rows.length - 1;
     get("#progress").textContent = `Шаг ${i} из ${rows.length - 1} · m = ${row.m} · ` +
       (previous ? `бит ${row.bit} · ${pair(previous)} → ${pair(row)}` : `начальная пара ${pair(row)}`);
-    register(get("#left"), "u = x([m]P)", row.u, row.left);
-    register(get("#right"), "v = x([m+1]P)", row.v, row.right);
+    register(get("#left"), "u = x([m]P)", row.u, row.left && { ...row.left, name: operationName(row.left, previous, true) });
+    register(get("#right"), "v = x([m+1]P)", row.v, row.right && { ...row.right, name: operationName(row.right, previous, false) });
     [...body.rows].forEach((tr, j) => tr.classList.toggle("selected", j === i));
     [...bits.children].forEach((button, j) => button.setAttribute("aria-pressed", String(j + 1 === i)));
     if (!timer || i === rows.length - 1) pause();
@@ -77,7 +114,8 @@ export function startLadder(root, form, params) {
       jump.textContent = i;
       jump.onclick = () => select(i);
       tr.insertCell().append(jump);
-      for (const text of [row.bit ?? "–", row.m, row.left?.name ?? "–", row.right?.name ?? "–", pair(row)]) {
+      const label = (op, arg) => op?.real ? (op.name === "S" ? "S(u,v)" : "D(" + arg + ")") : op?.name ?? "–";
+      for (const text of [row.bit ?? "–", row.m, label(row.left, "u"), label(row.right, "v"), pair(row)]) {
         tr.insertCell().textContent = text;
       }
       if (!i) return;
@@ -92,7 +130,7 @@ export function startLadder(root, form, params) {
 
   function update() {
     pause();
-    get("#binary").href = "montgomery-mul.html";
+    get("#binary").href = binaryUrl;
     const panels = ["#run", "#summary", "#answer", "#player"];
     for (const selector of panels) get(selector).hidden = true;
     get("#plot").replaceChildren();
@@ -104,32 +142,37 @@ export function startLadder(root, form, params) {
       chip.setAttribute("aria-current", String(matches));
     }
     try {
-      if (!isValidModulus(p)) throw new RangeError("Введите простое p от 3 до 4999.");
-      if (![a,b].every(Number.isSafeInteger)) throw new RangeError("A и B должны быть целыми числами в безопасном диапазоне.");
+      if (!real && !isValidModulus(p)) throw new RangeError("Введите простое p от 3 до 4999.");
+      if (!real && ![a,b].every(Number.isSafeInteger)) throw new RangeError("A и B должны быть целыми числами в безопасном диапазоне.");
       if (!isValidScalar(n)) throw new RangeError("Введите целое n по модулю до 2³¹ − 1 включительно.");
       const curve = form.create(values);
-      rows = montgomeryLadder(curve, n, px);
-      points = curve.points();
-      plot.render({
-        range: plotRange(p), points, pointRadius: pointRadius(p),
-        caption: `Кривая Монтгомери над 𝔽${p}`,
-        description: "Кольца отмечают все точки с текущими абсциссами u и v.",
-      });
-      get("#summary .equation").innerHTML = form.equation({a: curve.A, b: curve.B}) + " над 𝔽<sub>" + p + "</sub>";
-      get("#binary").onclick = () => {
-        const point = curve.points().find(([x]) => x === px);
-        get("#binary").search = new URLSearchParams({ ...values, py: point[1] });
-      };
+      let py;
+      if (real) {
+        rows = realMontgomeryLadder(curve, n, px);
+        scenes = rows.map(row => realScene(curve, row));
+        py = curve.y(px);
+      } else {
+        rows = montgomeryLadder(curve, n, px);
+        points = curve.points();
+        plot.render({
+          range: plotRange(p), points, pointRadius: pointRadius(p),
+          caption: `Кривая Монтгомери над 𝔽${p}`, description,
+        });
+        py = points.find(([x]) => x === px)[1];
+      }
+      get("#summary .equation").innerHTML = form.equation({a: curve.A, b: curve.B}) +
+        (real ? " над ℝ" : " над 𝔽<sub>" + p + "</sub>");
+      get("#binary").search = new URLSearchParams({ ...values, py });
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      get("#binary").onclick = null;
       get("#error").textContent = error.message;
       return;
     }
     get("#error").textContent = "";
     for (const selector of panels) get(selector).hidden = false;
     const count = rows.length - 1;
-    get("#answer").textContent = `x([${n}]P) = ${coordinate(rows.at(-1).u)}`;
+    const result = rows.at(-1).u;
+    get("#answer").textContent = `x([${n}]P) ${real && result !== null ? "≈" : "="} ${coordinate(result)}`;
     get("#cost").textContent = `${count} удв. + ${count} дифф. слож. · ${2 * count} операций` +
       (n < 0 ? " · x(−P) = x(P), биты взяты для |n|" : "");
     render();

@@ -140,8 +140,12 @@ test("tab rows: forms (with Обзор) on every page, operations of the current
       const expectedTabs = OPERATIONS.map(o => `${form}-${o}.html`);
       if (form === "montgomery") {
         expectedTabs.splice(2, 0, "montgomery-mul.html?method=x");
-        assert.match(opTabs, /Умножение над 𝔽<sub>p<\/sub> \(бинарный метод\)/);
-        assert.match(opTabs, /Умножение над 𝔽<sub>p<\/sub> \(лестница Монтгомери\)/);
+        expectedTabs.push("montgomery-reals-mul.html?method=x");
+        for (const field of ["𝔽<sub>p</sub>", "ℝ"]) {
+          for (const label of ["Сложение", "Бинарный метод", "Лестница"]) {
+            assert.ok(opTabs.includes(label + " · " + field), page + ": " + label + " доступно над " + field);
+          }
+        }
         assert.doesNotMatch(html, /class="plot-toolbar methods"|>Метод<\/span>/, "оба метода доступны в строке операций");
       }
       assert.deepEqual([...opTabs.matchAll(/href="([^"]+)"/g)].map(([, href]) => href), expectedTabs, `${page}: operation tabs of the current form`);

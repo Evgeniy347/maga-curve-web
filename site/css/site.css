@@ -170,6 +170,15 @@ section.block{padding:56px 0;border-top:1px solid var(--border)}
 .tool-links a:hover{border-color:var(--border-strong);background:var(--surface-2)}
 @media (max-width:640px){.tool-links{grid-template-columns:1fr}}
 .op-tabs{margin-top:-4px}
+[data-form="montgomery"] .op-tabs{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}
+[data-form="montgomery"] .op-tabs a{flex:none}
+[data-form="montgomery"] .op-tabs a:nth-child(4){border-left:1px solid var(--border);margin-left:8px}
+@media(max-width:960px){[data-form="montgomery"] .op-tabs a{padding-inline:7px;font-size:13px}}
+[data-op="reals-mul"] .ladder .scroll table{font-size:13px}
+[data-op="reals-mul"] .ladder :is(td,th){padding-inline:4px}
+[data-op="reals-mul"] .ladder .legend{font-size:14px}
+[data-op="reals-mul"] .ladder .plot-points circle{fill:var(--text)}
+
 .op-tabs a{font-size:14px;padding:8px 12px 6px}
 .tool-head{display:grid;gap:10px;padding:24px 0}
 .tool-head h2{font-family:var(--serif);font-weight:600;font-size:clamp(26px,3.4vw,38px);letter-spacing:-.015em;line-height:1.15}

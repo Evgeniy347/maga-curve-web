@@ -204,3 +204,7 @@ section.block{padding:56px 0;border-top:1px solid var(--border)}
   .ladder #parameters .field:nth-child(5){grid-column:1/-1}
   .ladder #parameters a{grid-column:1/-1}
 }
+.ladder .gw-table th{text-transform:none;letter-spacing:normal;font-size:14px}
+.ladder #bits button::before{display:none}
+.ladder #bits button{width:30px}
+.ladder #play{min-width:114px}
